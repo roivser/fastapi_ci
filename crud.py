@@ -25,9 +25,7 @@ async def create_recipe(
     return recipe
 
 
-async def list_recipes_sorted(
-    session: AsyncSession, offset: int = 0, limit: int = 100
-) -> list[Recipe]:
+async def list_recipes_sorted(session: AsyncSession, offset: int = 0, limit: int = 100) -> list[Recipe]:
     stmt = select(Recipe).order_by(
         Recipe.views.desc(),
         Recipe.cook_time_minutes.asc(),

@@ -93,3 +93,7 @@ fastapi_ci/
 - Пагинация для `GET /recipes`
 - Обновление и удаление рецептов (`PATCH` / `DELETE`)
 - Переход на PostgreSQL для production-конфигурации
+
+### Пагинация
+
+`GET /recipes?offset=0&limit=100`: `offset >= 0`, `1 <= limit <= 100`. Формат ответа остаётся списком. Тесты используют HTTPX ASGITransport и отдельную временную SQLite БД для каждого теста; внешний порт не требуется.

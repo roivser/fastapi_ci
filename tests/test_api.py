@@ -28,9 +28,7 @@ async def client(tmp_path):
 
     app.dependency_overrides[get_session] = override
     try:
-        async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
-        ) as client:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             yield client
     finally:
         app.dependency_overrides.clear()
@@ -66,9 +64,7 @@ async def test_create_list_detail(client):
 @pytest.mark.asyncio
 async def test_concurrent_views(client):
     rid = await create_recipe(client)
-    responses = await asyncio.gather(
-        *(client.get(f"/recipes/{rid}") for _ in range(10))
-    )
+    responses = await asyncio.gather(*(client.get(f"/recipes/{rid}") for _ in range(10)))
     assert all(response.status_code == 200 for response in responses)
     assert sorted(response.json()["views"] for response in responses) == list(range(1, 11))
     response = await client.get(f"/recipes/{rid}")

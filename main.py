@@ -11,6 +11,7 @@ from schemas import RecipeCreate, RecipeDetail, RecipeListItem
 
 tags = [{"name": "Recipes", "description": "Список, детали и создание рецептов."}]
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     if os.getenv("TESTING") != "1":
