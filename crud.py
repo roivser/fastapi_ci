@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import Ingredient, Recipe
@@ -25,13 +25,13 @@ async def create_recipe(
     return recipe
 
 
-async def list_recipes_sorted(session: AsyncSession) -> list[Recipe]:
+async def list_recipes_sorted(session: AsyncSession, offset: int = 0, limit: int = 100) -> list[Recipe]:
     stmt = select(Recipe).order_by(
         Recipe.views.desc(),
         Recipe.cook_time_minutes.asc(),
         Recipe.id.asc(),
     )
-    res = await session.execute(stmt)
+    res = await session.execute(stmt.offset(offset).limit(limit))
     return list(res.scalars().all())
 
 
@@ -42,10 +42,16 @@ async def get_recipe_by_id(session: AsyncSession, recipe_id: int) -> Recipe | No
 
 
 async def increment_views_and_get(session: AsyncSession, recipe_id: int) -> Recipe | None:
-    recipe = await get_recipe_by_id(session, recipe_id)
-    if recipe is None:
+    stmt = (
+        update(Recipe)
+        .where(Recipe.id == recipe_id)
+        .values(views=Recipe.views + 1)
+        .returning(Recipe.id)
+    )
+    updated_id = (await session.execute(stmt)).scalar_one_or_none()
+    if updated_id is None:
+        await session.rollback()
         return None
-    recipe.views += 1
+    recipe = await get_recipe_by_id(session, updated_id)
     await session.commit()
-    await session.refresh(recipe)
     return recipe

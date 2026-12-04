@@ -1,7 +1,8 @@
 import os
+from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from crud import create_recipe, increment_views_and_get, list_recipes_sorted
@@ -10,7 +11,16 @@ from schemas import RecipeCreate, RecipeDetail, RecipeListItem
 
 tags = [{"name": "Recipes", "description": "Список, детали и создание рецептов."}]
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if os.getenv("TESTING") != "1":
+        await init_models()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Кулинарная книга — API",
     version="1.0.0",
     description=(
@@ -23,16 +33,13 @@ app = FastAPI(
 )
 
 
-# В проде создаём таблицы, в тестах (TESTING=1) — пропускаем
-@app.on_event("startup")
-async def on_startup():
-    if os.getenv("TESTING") != "1":
-        await init_models()
-
-
 @app.get("/recipes", response_model=list[RecipeListItem], tags=["Recipes"])
-async def get_recipes(session: Annotated[AsyncSession, Depends(get_session)]):
-    return await list_recipes_sorted(session)
+async def get_recipes(
+    session: Annotated[AsyncSession, Depends(get_session)],
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+):
+    return await list_recipes_sorted(session, offset=offset, limit=limit)
 
 
 @app.get("/recipes/{recipe_id}", response_model=RecipeDetail, tags=["Recipes"])

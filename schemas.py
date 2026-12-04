@@ -14,9 +14,7 @@ class RecipeCreate(BaseModel):
     cook_time_minutes: conint(ge=1, le=24 * 60) = Field(
         ..., description="Время готовки в минутах", example=25
     )
-    description: constr(min_length=1) = Field(
-        ..., description="Описание", example="Нарезать. Смешать."
-    )
+    description: constr(min_length=1) = Field(..., description="Описание", example="Нарезать. Смешать.")
     ingredients: list[IngredientIn] = Field(
         ...,
         description="Список ингредиентов",
